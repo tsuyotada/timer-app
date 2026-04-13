@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>休憩管理</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f2f5;
+      color: #333;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      text-align: center;
+      padding: 40px;
+      background: #ffffff;
+      border-radius: 20px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+      width: 340px;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      margin-bottom: 30px;
+      color: #888;
+      letter-spacing: 0.1em;
+    }
+
+    /* 設定エリア */
+    .setup {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 30px;
+    }
+
+    .setup input {
+      width: 64px;
+      padding: 8px 6px;
+      font-size: 1.4rem;
+      text-align: center;
+      background: #f8f8f8;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+      color: #333;
+      outline: none;
+    }
+
+    .setup input:focus {
+      border-color: #5b8dee;
+    }
+
+    .setup span {
+      font-size: 1.4rem;
+      color: #888;
+    }
+
+    /* タイマー表示 */
+    .display {
+      font-size: 4.5rem;
+      font-weight: bold;
+      letter-spacing: 0.05em;
+      margin-bottom: 30px;
+      color: #5b8dee;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .display.warning {
+      color: #e05c5c;
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    /* ボタン */
+    .buttons {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    button {
+      padding: 12px 24px;
+      font-size: 1rem;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+      font-weight: bold;
+    }
+
+    button:active {
+      transform: scale(0.95);
+    }
+
+    #btn-start {
+      background: #5b8dee;
+      color: #fff;
+      min-width: 100px;
+    }
+
+    #btn-start:hover {
+      opacity: 0.85;
+    }
+
+    #btn-reset {
+      background: #e8ecf4;
+      color: #555;
+    }
+
+    #btn-reset:hover {
+      opacity: 0.8;
+    }
+
+    /* 完了メッセージ */
+    .message {
+      margin-top: 20px;
+      font-size: 1.1rem;
+      color: #4caf7d;
+      min-height: 1.5em;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>休憩管理</h1>
+
+    <div class="setup">
+      <input type="number" id="input-min" value="10" min="0" max="99">
+      <span>分</span>
+      <input type="number" id="input-sec" value="0" min="0" max="59">
+      <span>秒</span>
+    </div>
+
+    <div class="display" id="display">10:00</div>
+
+    <div class="buttons">
+      <button id="btn-start">スタート</button>
+      <button id="btn-reset">リセット</button>
+    </div>
+
+    <div class="message" id="message"></div>
+  </div>
+
+  <script>
+    const display = document.getElementById('display');
+    const btnStart = document.getElementById('btn-start');
+    const btnReset = document.getElementById('btn-reset');
+    const inputMin = document.getElementById('input-min');
+    const inputSec = document.getElementById('input-sec');
+    const message = document.getElementById('message');
+
+    let remaining = 0;
+    let timer = null;
+    let running = false;
+
+    function pad(n) {
+      return String(n).padStart(2, '0');
+    }
+
+    function updateDisplay(seconds) {
+      const m = Math.floor(seconds / 60);
+      const s = seconds % 60;
+      display.textContent = `${pad(m)}:${pad(s)}`;
+      display.classList.toggle('warning', seconds <= 10 && seconds > 0);
+    }
+
+    function getInputSeconds() {
+      const m = Math.max(0, parseInt(inputMin.value) || 0);
+      const s = Math.max(0, Math.min(59, parseInt(inputSec.value) || 0));
+      return m * 60 + s;
+    }
+
+    // 入力値が変わったら表示に反映
+    [inputMin, inputSec].forEach(el => {
+      el.addEventListener('input', () => {
+        if (!running) {
+          remaining = getInputSeconds();
+          updateDisplay(remaining);
+          message.textContent = '';
+        }
+      });
+    });
+
+    btnStart.addEventListener('click', () => {
+      if (running) {
+        // 一時停止
+        clearInterval(timer);
+        running = false;
+        btnStart.textContent = 'スタート';
+      } else {
+        if (remaining === 0) {
+          remaining = getInputSeconds();
+        }
+        if (remaining === 0) return;
+
+        message.textContent = '';
+        running = true;
+        btnStart.textContent = '一時停止';
+
+        timer = setInterval(() => {
+          remaining--;
+          updateDisplay(remaining);
+          if (remaining <= 0) {
+            clearInterval(timer);
+            running = false;
+            btnStart.textContent = 'スタート';
+            display.classList.remove('warning');
+            message.textContent = '時間になりました！';
+          }
+        }, 1000);
+      }
+    });
+
+    btnReset.addEventListener('click', () => {
+      clearInterval(timer);
+      running = false;
+      btnStart.textContent = 'スタート';
+      remaining = getInputSeconds();
+      updateDisplay(remaining);
+      display.classList.remove('warning');
+      message.textContent = '';
+    });
+
+    // 初期表示
+    remaining = getInputSeconds();
+    updateDisplay(remaining);
+  </script>
+</body>
+</html>
